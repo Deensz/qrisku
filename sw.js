@@ -1,8 +1,10 @@
-const CACHE_NAME = 'qris-calc-v4';
+const CACHE_NAME = 'qris-calc-v5';
 const PRECACHE_URLS = [
     './',
     './index.html',
-    './qrcode.min.js'
+    './qrcode.min.js',
+    './manifest.json',
+    './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {

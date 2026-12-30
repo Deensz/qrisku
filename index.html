@@ -7,8 +7,11 @@
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kalkulator QRIS">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon.svg">
     <title>QRIS</title>
     <script src="./qrcode.min.js"></script>
     <!-- 
@@ -237,13 +240,15 @@
             background: white;
             padding: 16px;
             border-radius: 18px;
-            margin-bottom: 14px;
+            margin-bottom: 8px;
             max-width: 80vw;
             width: 245px;
             aspect-ratio: 1/1;
             display: flex;
             justify-content: center;
             align-items: center;
+            cursor: pointer;
+            transition: width 0.2s ease, max-width 0.2s ease, padding 0.2s ease;
             box-shadow: 0 10px 30px rgba(255, 255, 255, 0.08);
         }
 
@@ -251,6 +256,67 @@
             width: 100%;
             height: 100%;
             object-fit: contain;
+        }
+
+        #qris-scan-hint {
+            font-size: 0.78rem;
+            color: #aaa;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        #qris-modal.scan-focus {
+            background-color: #ffffff;
+        }
+
+        #qris-modal.scan-focus #qris-merchant-label {
+            color: #111111;
+        }
+
+        #qris-modal.scan-focus #qris-nmid-label,
+        #qris-modal.scan-focus #qris-scan-hint {
+            color: #555555;
+        }
+
+        #qris-modal.scan-focus #qris-amount {
+            text-shadow: none;
+        }
+
+        #qris-modal.scan-focus #qris-image-container {
+            width: min(88vw, 380px);
+            max-width: 88vw;
+            padding: 12px;
+            box-shadow: none;
+        }
+
+        #qris-modal.scan-focus .qris-controls,
+        #qris-modal.scan-focus .qris-modal-actions,
+        #qris-modal.scan-focus #qris-share-status {
+            display: none;
+        }
+
+        #calc-toast {
+            position: fixed;
+            bottom: calc(24px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: #2c2c2e;
+            color: #fff;
+            border: 1px solid #ff9f0a;
+            border-radius: 18px;
+            padding: 10px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 3500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            white-space: nowrap;
+        }
+
+        #calc-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
 
         .qris-controls {
@@ -821,9 +887,10 @@
         <div id="qris-merchant-label">Fun Djava Trip</div>
         <div id="qris-nmid-label">NMID: ID1026566574566</div>
         <div id="qris-amount">Rp 0</div>
-        <div id="qris-image-container">
+        <div id="qris-image-container" onclick="toggleQrisScanMode()" title="Ketuk untuk perbesar QRIS">
             <img id="qris-image" alt="QRIS Code">
         </div>
+        <div id="qris-scan-hint">Arahkan kamera ke sini · ketuk QR untuk perbesar</div>
         <div class="qris-controls">
             <input id="qris-note-input" type="text" maxlength="60" placeholder="Catatan opsional (mis. DP Tour - Budi)"
                 oninput="onQrisOptionChange()">
@@ -884,6 +951,8 @@
             </div>
         </div>
     </div>
+
+    <div id="calc-toast" role="alert" aria-live="assertive"></div>
 
     <script>
         let expr = '0';
@@ -1276,35 +1345,80 @@
             refreshQrisDisplayAndLog();
         }
 
+        const QRIS_MAX_AMOUNT = 10000000;
+        let calcToastTimer = null;
+        let scanWakeLock = null;
+
+        function showCalcToast(message) {
+            const el = document.getElementById('calc-toast');
+            if (!el) return;
+            el.innerText = message;
+            el.classList.add('show');
+            clearTimeout(calcToastTimer);
+            calcToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+        async function requestScanWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                scanWakeLock = await navigator.wakeLock.request('screen');
+            } catch (e) {}
+        }
+
+        function releaseScanWakeLock() {
+            if (scanWakeLock) {
+                scanWakeLock.release().catch(() => {});
+                scanWakeLock = null;
+            }
+        }
+
+        function toggleQrisScanMode() {
+            const isFocus = modal.classList.toggle('scan-focus');
+            const hint = document.getElementById('qris-scan-hint');
+            if (hint) {
+                hint.innerText = isFocus
+                    ? 'Arahkan kamera ke sini · ketuk QR untuk kembali'
+                    : 'Arahkan kamera ke sini · ketuk QR untuk perbesar';
+            }
+        }
+
         function showQRIS() {
             if (isError) return;
             if (!resultShown) calculate();
 
             let finalValue = parseFloat(expr);
-            if (isNaN(finalValue)) finalValue = 0;
+            if (isNaN(finalValue) || finalValue <= 0) {
+                showCalcToast('Masukkan nominal lebih dari Rp 0');
+                return;
+            }
+
+            if (finalValue > QRIS_MAX_AMOUNT) {
+                const lanjut = confirm(`Nominal ${formatRupiah(finalValue)} melebihi batas umum QRIS (Rp 10.000.000). Tetap tampilkan QRIS?`);
+                if (!lanjut) return;
+            }
 
             currentBaseAmount = Math.max(0, finalValue);
+            modal.classList.remove('scan-focus');
+            const hint = document.getElementById('qris-scan-hint');
+            if (hint) hint.innerText = 'Arahkan kamera ke sini · ketuk QR untuk perbesar';
             document.getElementById('qris-note-input').value = '';
             document.getElementById('qris-adjust-type').value = 'none';
             document.getElementById('qris-adjust-value').value = '';
             document.getElementById('qris-share-status').innerText = '';
 
-            if (currentBaseAmount > 0) {
-                currentTxId = 'tx-' + Date.now();
-                qrisTransactions.push({
-                    id: currentTxId,
-                    time: new Date().toISOString(),
-                    amount: currentBaseAmount,
-                    note: '',
-                    merchant: getActiveMerchant().name
-                });
-                saveTransactions();
-            } else {
-                currentTxId = null;
-            }
+            currentTxId = 'tx-' + Date.now();
+            qrisTransactions.push({
+                id: currentTxId,
+                time: new Date().toISOString(),
+                amount: currentBaseAmount,
+                note: '',
+                merchant: getActiveMerchant().name
+            });
+            saveTransactions();
 
             refreshQrisDisplayAndLog();
             modal.classList.add('show');
+            requestScanWakeLock();
         }
 
         async function loadImageFromSrc(src) {
@@ -1458,8 +1572,46 @@
         }
 
         function hideQRIS() {
-            modal.classList.remove('show');
+            modal.classList.remove('show', 'scan-focus');
+            releaseScanWakeLock();
         }
+
+        // --- Dukungan Keyboard Fisik ---
+        document.addEventListener('keydown', (e) => {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+                if (e.key === 'Escape') e.target.blur();
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                if (modal.classList.contains('show')) hideQRIS();
+                else if (historyPanelModal.classList.contains('show')) closeHistoryModal();
+                else clearAll();
+                return;
+            }
+
+            if (modal.classList.contains('show') || historyPanelModal.classList.contains('show')) {
+                return;
+            }
+
+            if (/^[0-9]$/.test(e.key)) {
+                inputNumber(e.key);
+            } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+                e.preventDefault();
+                inputOperator(e.key);
+            } else if (e.key === '.' || e.key === ',') {
+                inputDecimal();
+            } else if (e.key === '%') {
+                inputPercentage();
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                handleBackspace();
+            }
+        });
 
         // --- Fitur Histori & Transaksi QRIS ---
         const historyPanelModal = document.getElementById('history-panel-modal');

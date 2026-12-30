@@ -1,0 +1,20 @@
+{
+  "name": "Kalkulator QRIS - Fun Djava Trip",
+  "short_name": "Kalkulator QRIS",
+  "description": "Kalkulator kasir & generator QRIS dinamis offline untuk Fun Djava Trip.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
