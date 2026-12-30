@@ -383,7 +383,7 @@
         /* Top Bar & Merchant Switcher */
         .calc-top-bar {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: center;
             width: 100%;
             min-height: 44px;
@@ -391,25 +391,6 @@
             margin-bottom: auto;
             z-index: 10;
             flex-shrink: 0;
-        }
-
-        #btn-merchant-switch {
-            background: #1c1c1e;
-            color: #fff;
-            border: 1px solid #3a3a3c;
-            border-radius: 18px;
-            padding: 6px 12px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            max-width: 65%;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        #btn-merchant-switch:active {
-            background: #2c2c2e;
         }
 
         /* Preset Chips */
@@ -547,77 +528,6 @@
             font-weight: 600;
             color: #fff;
             flex-shrink: 0;
-        }
-
-        /* Merchant Modal */
-        #merchant-modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.75);
-            z-index: 2500;
-            justify-content: center;
-            align-items: flex-end;
-        }
-
-        #merchant-modal.show {
-            display: flex;
-        }
-
-        .merchant-panel {
-            background: #1c1c1e;
-            width: 100%;
-            max-width: 480px;
-            max-height: 82vh;
-            border-top-left-radius: 22px;
-            border-top-right-radius: 22px;
-            padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            overflow-y: auto;
-            touch-action: pan-y;
-        }
-
-        .merchant-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px;
-            border-radius: 12px;
-            background: #2c2c2e;
-            border: 1px solid transparent;
-            gap: 10px;
-            cursor: pointer;
-        }
-
-        .merchant-item.active {
-            border-color: var(--btn-orange);
-        }
-
-        .merchant-form {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            border-top: 1px solid #38383a;
-            padding-top: 12px;
-        }
-
-        .merchant-form input,
-        .merchant-form textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border-radius: 10px;
-            border: 1px solid #3a3a3c;
-            background: #2c2c2e;
-            color: #fff;
-            font-size: 0.88rem;
-            outline: none;
-        }
-
-        .merchant-form textarea {
-            resize: vertical;
-            min-height: 68px;
         }
 
         /* Update Banner */
@@ -836,7 +746,7 @@
     </div>
 
     <div id="calculator">
-        <!-- Top Bar: Histori & Merchant Switcher -->
+        <!-- Top Bar: Histori -->
         <div class="calc-top-bar">
             <button id="btn-show-history" onclick="openHistoryModal()" style="margin-bottom:0;"
                 aria-label="Buka Histori">
@@ -846,7 +756,6 @@
                     <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
             </button>
-            <button id="btn-merchant-switch" type="button" onclick="openMerchantModal()">Fun Djava Trip ▾</button>
         </div>
 
         <div id="display-container">
@@ -972,30 +881,6 @@
             <div class="history-title" id="history-panel-title">Hari Ini</div>
             <div id="history-list">
                 <!-- Data histori akan masuk ke sini -->
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Kelola Merchant -->
-    <div id="merchant-modal">
-        <div class="merchant-panel">
-            <div class="history-header" style="margin-bottom:4px;">
-                <strong style="font-size:1.1rem;">Pilih Merchant QRIS</strong>
-                <button class="btn-close-history" onclick="closeMerchantModal()" aria-label="Tutup">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-            <div id="merchant-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-            <div class="merchant-form">
-                <strong style="font-size:0.92rem;">Tambah Merchant Baru</strong>
-                <input id="new-merchant-name" type="text" placeholder="Nama tampilan (opsional, otomatis dari QRIS)">
-                <textarea id="new-merchant-qris" placeholder="Tempel string QRIS statis (000201...)"></textarea>
-                <div id="merchant-form-msg" style="font-size:0.8rem; color:#ff9f0a; min-height:1em;"></div>
-                <button type="button" class="btn-qris-sec" style="background:var(--btn-orange); border:none;"
-                    onclick="addMerchantProfile()">Simpan Merchant</button>
             </div>
         </div>
     </div>
@@ -1208,44 +1093,16 @@
             }
         }
 
-        // --- State Multi-Merchant & Transaksi QRIS ---
-        const DEFAULT_MERCHANTS = [
-            {
-                id: 'default-fun-djava',
-                name: 'Fun Djava Trip',
-                nmid: 'ID1026566574566',
-                qris: '00020101021126610014COM.GO-JEK.WWW01189360091434174610260210G4174610260303UMI51440014ID.CO.QRIS.WWW0215ID10265665745660303UMI5204472253033605802ID5914Fun Djava Trip6006MALANG61056514762070703A0163044F05',
-                isDefault: true
-            }
-        ];
-
-        function loadMerchants() {
-            try {
-                const raw = JSON.parse(localStorage.getItem('qrisMerchants') || '[]');
-                if (Array.isArray(raw) && raw.length > 0) return raw;
-            } catch (e) { }
-            return DEFAULT_MERCHANTS.slice();
-        }
-
-        function saveMerchants(list) {
-            localStorage.setItem('qrisMerchants', JSON.stringify(list));
-        }
-
-        let merchants = loadMerchants();
-        let activeMerchantId = localStorage.getItem('qrisActiveMerchantId') || merchants[0].id;
-        if (!merchants.some(m => m.id === activeMerchantId)) {
-            activeMerchantId = merchants[0].id;
-        }
+        // --- Merchant QRIS & Transaksi ---
+        const ACTIVE_MERCHANT = {
+            name: 'Fun Djava Trip',
+            nmid: 'ID1026566574566',
+            qris: '00020101021126610014COM.GO-JEK.WWW01189360091434174610260210G4174610260303UMI51440014ID.CO.QRIS.WWW0215ID10265665745660303UMI5204472253033605802ID5914Fun Djava Trip6006MALANG61056514762070703A0163044F05'
+        };
 
         function getActiveMerchant() {
-            return merchants.find(m => m.id === activeMerchantId) || merchants[0];
+            return ACTIVE_MERCHANT;
         }
-
-        function updateMerchantButton() {
-            const btn = document.getElementById('btn-merchant-switch');
-            if (btn) btn.innerText = getActiveMerchant().name + ' ▾';
-        }
-        updateMerchantButton();
 
         function loadTransactions() {
             try {
@@ -1757,110 +1614,6 @@
                 });
             }
             window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
-        }
-
-        // --- Fitur Multi-Merchant ---
-        const merchantModal = document.getElementById('merchant-modal');
-
-        function openMerchantModal() {
-            document.getElementById('merchant-form-msg').innerText = '';
-            renderMerchantList();
-            merchantModal.classList.add('show');
-        }
-
-        function closeMerchantModal() {
-            merchantModal.classList.remove('show');
-        }
-
-        function renderMerchantList() {
-            const listEl = document.getElementById('merchant-list');
-            listEl.innerHTML = '';
-            merchants.forEach(m => {
-                const item = document.createElement('div');
-                item.className = 'merchant-item' + (m.id === activeMerchantId ? ' active' : '');
-                item.onclick = () => selectMerchant(m.id);
-
-                const info = document.createElement('div');
-                info.style.minWidth = '0';
-                const title = document.createElement('div');
-                title.style.fontWeight = '600';
-                title.innerText = m.name;
-                const sub = document.createElement('div');
-                sub.style.fontSize = '0.78rem';
-                sub.style.color = '#aaa';
-                sub.innerText = m.nmid ? `NMID: ${m.nmid}` : 'QRIS Statis';
-                info.appendChild(title);
-                info.appendChild(sub);
-                item.appendChild(info);
-
-                if (!m.isDefault) {
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.className = 'btn-qris-sec';
-                    delBtn.style.flex = '0 0 auto';
-                    delBtn.style.padding = '6px 10px';
-                    delBtn.style.fontSize = '0.78rem';
-                    delBtn.innerText = 'Hapus';
-                    delBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        deleteMerchant(m.id);
-                    };
-                    item.appendChild(delBtn);
-                }
-
-                listEl.appendChild(item);
-            });
-        }
-
-        function selectMerchant(id) {
-            activeMerchantId = id;
-            localStorage.setItem('qrisActiveMerchantId', id);
-            updateMerchantButton();
-            renderMerchantList();
-            closeMerchantModal();
-        }
-
-        function deleteMerchant(id) {
-            merchants = merchants.filter(m => m.id !== id);
-            saveMerchants(merchants);
-            if (activeMerchantId === id) {
-                activeMerchantId = merchants[0].id;
-                localStorage.setItem('qrisActiveMerchantId', activeMerchantId);
-                updateMerchantButton();
-            }
-            renderMerchantList();
-        }
-
-        function addMerchantProfile() {
-            const msgEl = document.getElementById('merchant-form-msg');
-            const nameInput = document.getElementById('new-merchant-name').value.trim();
-            const qrisInput = document.getElementById('new-merchant-qris').value.trim();
-
-            if (!qrisInput.startsWith('000201') || qrisInput.indexOf('5802ID') === -1 || qrisInput.length < 40) {
-                msgEl.innerText = 'Format string QRIS tidak valid.';
-                return;
-            }
-            const expectedCrc = qrisInput.slice(-4).toUpperCase();
-            const actualCrc = computeCRC16(qrisInput.slice(0, -4));
-            if (expectedCrc !== actualCrc) {
-                msgEl.innerText = `CRC16 tidak cocok (${actualCrc} ≠ ${expectedCrc}).`;
-                return;
-            }
-
-            const meta = parseQrisMetadata(qrisInput);
-            const newMerchant = {
-                id: 'm-' + Date.now(),
-                name: nameInput || meta.name || 'Merchant Baru',
-                nmid: meta.nmid || '',
-                qris: qrisInput,
-                isDefault: false
-            };
-
-            merchants.push(newMerchant);
-            saveMerchants(merchants);
-            document.getElementById('new-merchant-name').value = '';
-            document.getElementById('new-merchant-qris').value = '';
-            selectMerchant(newMerchant.id);
         }
 
         function resetHistory() {
