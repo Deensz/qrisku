@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">
-    <title>Kalkulator QRIS</title>
+    <title>QRIS</title>
     <script src="./qrcode.min.js"></script>
     <!-- 
         App Calculator Single File
@@ -43,6 +43,7 @@
             justify-content: flex-end;
             min-height: 100vh;
             min-height: 100dvh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
             overflow: hidden;
             touch-action: none;
             /* Prevent zoom/scroll on mobile */
@@ -51,11 +52,12 @@
         #calculator {
             width: 100%;
             max-width: 450px;
-            padding: 20px;
+            padding: 8px 18px 8px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 10px;
             flex-grow: 1;
+            min-height: 0;
             justify-content: flex-end;
         }
 
@@ -64,8 +66,8 @@
             flex-direction: column;
             align-items: flex-end;
             padding-right: 10px;
-            margin-bottom: 10px;
-            min-height: 120px;
+            margin-bottom: 4px;
+            min-height: 88px;
             justify-content: flex-end;
         }
 
@@ -93,7 +95,7 @@
         .keypad {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
+            gap: 12px;
             width: 100%;
         }
 
@@ -132,7 +134,7 @@
 
         .qris-btn-container {
             width: 100%;
-            padding: 20px;
+            padding: 10px 18px 14px;
             max-width: 450px;
             display: flex;
             flex-direction: column;
@@ -187,7 +189,7 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            padding: 16px;
+            padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
             overflow-y: auto;
             touch-action: pan-y;
         }
@@ -384,8 +386,11 @@
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            margin-bottom: -10px;
+            min-height: 44px;
+            padding-top: 6px;
+            margin-bottom: auto;
             z-index: 10;
+            flex-shrink: 0;
         }
 
         #btn-merchant-switch {
@@ -411,25 +416,21 @@
         .preset-row {
             display: flex;
             gap: 8px;
-            overflow-x: auto;
+            width: 100%;
             padding-bottom: 10px;
-            scrollbar-width: none;
-            touch-action: pan-x;
-        }
-
-        .preset-row::-webkit-scrollbar {
-            display: none;
         }
 
         .preset-chip {
-            flex: 0 0 auto;
-            padding: 7px 12px;
+            flex: 1 1 0;
+            padding: 8px 6px;
             border-radius: 16px;
             border: 1px solid #3a3a3c;
             background: #1c1c1e;
             color: #e5e5ea;
             font-size: 0.82rem;
             font-weight: 600;
+            text-align: center;
+            white-space: nowrap;
             cursor: pointer;
         }
 
@@ -570,7 +571,7 @@
             max-height: 82vh;
             border-top-left-radius: 22px;
             border-top-right-radius: 22px;
-            padding: 20px;
+            padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
             display: flex;
             flex-direction: column;
             gap: 12px;
@@ -623,7 +624,7 @@
         #sw-update-banner {
             display: none;
             position: fixed;
-            top: 12px;
+            top: calc(12px + env(safe-area-inset-top));
             left: 50%;
             transform: translateX(-50%);
             background: #2c2c2e;
@@ -662,7 +663,8 @@
             padding: 10px;
             display: flex;
             align-self: flex-start;
-            margin-bottom: -40px; /* Menyesuaikan agar sebaris dengan layout */
+            margin-bottom: -40px;
+            /* Menyesuaikan agar sebaris dengan layout */
             z-index: 10;
             transition: color 0.1s;
         }
@@ -690,8 +692,13 @@
         }
 
         @keyframes fadeInBg {
-            from { background-color: rgba(0,0,0,0); }
-            to { background-color: rgba(0,0,0,0.6); }
+            from {
+                background-color: rgba(0, 0, 0, 0);
+            }
+
+            to {
+                background-color: rgba(0, 0, 0, 0.6);
+            }
         }
 
         .history-panel-content {
@@ -831,8 +838,10 @@
     <div id="calculator">
         <!-- Top Bar: Histori & Merchant Switcher -->
         <div class="calc-top-bar">
-            <button id="btn-show-history" onclick="openHistoryModal()" style="margin-bottom:0;" aria-label="Buka Histori">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-show-history" onclick="openHistoryModal()" style="margin-bottom:0;"
+                aria-label="Buka Histori">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
@@ -888,11 +897,10 @@
     <!-- Tombol QRIS di paling bawah -->
     <div class="qris-btn-container">
         <div class="preset-row" aria-label="Preset nominal cepat">
+            <button type="button" class="preset-chip" onclick="inputZeros('00')">00</button>
+            <button type="button" class="preset-chip" onclick="inputZeros('000')">000</button>
             <button type="button" class="preset-chip" onclick="applyPreset(50)">50k</button>
             <button type="button" class="preset-chip" onclick="applyPreset(100)">100k</button>
-            <button type="button" class="preset-chip" onclick="applyPreset(250)">250k</button>
-            <button type="button" class="preset-chip" onclick="applyPreset(500)">500k</button>
-            <button type="button" class="preset-chip" onclick="applyPreset(1000)">1jt</button>
             <button type="button" class="preset-chip" onclick="applyHalfDP()">DP 50%</button>
         </div>
         <button id="btn-qris" onclick="showQRIS()">BAYAR PAKAI QRIS</button>
@@ -908,26 +916,31 @@
             <img id="qris-image" alt="QRIS Code">
         </div>
         <div class="qris-controls">
-            <input id="qris-note-input" type="text" maxlength="60" placeholder="Catatan opsional (mis. DP Tour - Budi)" oninput="onQrisOptionChange()">
+            <input id="qris-note-input" type="text" maxlength="60" placeholder="Catatan opsional (mis. DP Tour - Budi)"
+                oninput="onQrisOptionChange()">
             <div class="qris-adjust-row">
                 <select id="qris-adjust-type" onchange="onQrisOptionChange()" aria-label="Jenis penyesuaian">
                     <option value="none">Tanpa Diskon/Biaya</option>
                     <option value="discount">Diskon (%)</option>
                     <option value="fee">Biaya Layanan (%)</option>
                 </select>
-                <input id="qris-adjust-value" type="number" min="0" max="100" step="0.5" placeholder="0" oninput="onQrisOptionChange()" aria-label="Persentase penyesuaian">
+                <input id="qris-adjust-value" type="number" min="0" max="100" step="0.5" placeholder="0"
+                    oninput="onQrisOptionChange()" aria-label="Persentase penyesuaian">
             </div>
         </div>
         <div class="qris-modal-actions">
             <button id="btn-share-wa" type="button" onclick="shareQRISWhatsApp()">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.18h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.41c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.26-8.22 8.26zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.04-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.57c.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
+                    <path
+                        d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.18h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.41c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.26-8.22 8.26zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.04-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.57c.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z" />
                 </svg>
                 <span>Bagikan ke WhatsApp</span>
             </button>
             <div class="qris-secondary-actions">
-                <button id="btn-copy-img" class="btn-qris-sec" type="button" onclick="copyQRISImage()">Salin Gambar</button>
-                <button id="btn-download-png" class="btn-qris-sec" type="button" onclick="downloadQRISImage()">Unduh PNG</button>
+                <button id="btn-copy-img" class="btn-qris-sec" type="button" onclick="copyQRISImage()">Salin
+                    Gambar</button>
+                <button id="btn-download-png" class="btn-qris-sec" type="button" onclick="downloadQRISImage()">Unduh
+                    PNG</button>
             </div>
             <button id="close-modal" onclick="hideQRIS()">Tutup</button>
         </div>
@@ -939,14 +952,21 @@
         <div class="history-panel-content">
             <div class="history-grab-handle"></div>
             <div class="history-header">
-                <button class="btn-edit-history" id="btn-clear-active-tab" onclick="clearActiveHistoryTab()">Hapus</button>
+                <button class="btn-edit-history" id="btn-clear-active-tab"
+                    onclick="clearActiveHistoryTab()">Hapus</button>
                 <button class="btn-close-history" onclick="closeHistoryModal()">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
                 </button>
             </div>
             <div class="history-tabs">
-                <button type="button" class="history-tab active" id="tab-calc" onclick="switchHistoryTab('calc')">Hitungan</button>
-                <button type="button" class="history-tab" id="tab-tx" onclick="switchHistoryTab('tx')">Transaksi QRIS</button>
+                <button type="button" class="history-tab active" id="tab-calc"
+                    onclick="switchHistoryTab('calc')">Hitungan</button>
+                <button type="button" class="history-tab" id="tab-tx" onclick="switchHistoryTab('tx')">Transaksi
+                    QRIS</button>
             </div>
             <div id="tx-summary-container" style="display:none;"></div>
             <div class="history-title" id="history-panel-title">Hari Ini</div>
@@ -962,7 +982,10 @@
             <div class="history-header" style="margin-bottom:4px;">
                 <strong style="font-size:1.1rem;">Pilih Merchant QRIS</strong>
                 <button class="btn-close-history" onclick="closeMerchantModal()" aria-label="Tutup">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
                 </button>
             </div>
             <div id="merchant-list" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -971,7 +994,8 @@
                 <input id="new-merchant-name" type="text" placeholder="Nama tampilan (opsional, otomatis dari QRIS)">
                 <textarea id="new-merchant-qris" placeholder="Tempel string QRIS statis (000201...)"></textarea>
                 <div id="merchant-form-msg" style="font-size:0.8rem; color:#ff9f0a; min-height:1em;"></div>
-                <button type="button" class="btn-qris-sec" style="background:var(--btn-orange); border:none;" onclick="addMerchantProfile()">Simpan Merchant</button>
+                <button type="button" class="btn-qris-sec" style="background:var(--btn-orange); border:none;"
+                    onclick="addMerchantProfile()">Simpan Merchant</button>
             </div>
         </div>
     </div>
@@ -1042,6 +1066,18 @@
                 }
             }
             updateDisplay();
+        }
+
+        function inputZeros(zeros) {
+            if (isError || expr === '0' || expr === '' || /[+\-*/]$/.test(expr)) {
+                return;
+            }
+            const digitCount = expr.replace(/[^0-9]/g, "").length;
+            if (digitCount + zeros.length <= 25) {
+                expr += zeros;
+                resultShown = false;
+                updateDisplay();
+            }
         }
 
         function inputDecimal() {
@@ -1153,7 +1189,7 @@
                     .replace(/\//g, '÷')
                     .replace(/-/g, '−')
                     .replace(/\./g, ',');
-                
+
                 let displayRes = result.toString().replace(/\./g, ',');
 
                 calcHistory.push({
@@ -1187,7 +1223,7 @@
             try {
                 const raw = JSON.parse(localStorage.getItem('qrisMerchants') || '[]');
                 if (Array.isArray(raw) && raw.length > 0) return raw;
-            } catch (e) {}
+            } catch (e) { }
             return DEFAULT_MERCHANTS.slice();
         }
 
@@ -1390,7 +1426,7 @@
             let finalValue = parseFloat(expr);
             if (isNaN(finalValue)) finalValue = 0;
 
-            currentBaseAmount = Math.max(0, Math.round(finalValue * 1000));
+            currentBaseAmount = Math.max(0, finalValue);
             document.getElementById('qris-note-input').value = '';
             document.getElementById('qris-adjust-type').value = 'none';
             document.getElementById('qris-adjust-value').value = '';
