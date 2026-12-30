@@ -10,6 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">
     <title>Kalkulator QRIS</title>
+    <script src="./qrcode.min.js"></script>
     <!-- 
         App Calculator Single File
         Responsive: iPhone 13, 15, Oppo dll
@@ -181,16 +182,19 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.95);
+            background-color: rgba(0, 0, 0, 0.96);
             z-index: 1000;
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            padding: 16px;
+            overflow-y: auto;
+            touch-action: pan-y;
         }
 
         #qris-modal.show {
             display: flex;
-            animation: fadeIn 0.3s ease;
+            animation: fadeIn 0.25s ease;
         }
 
         @keyframes fadeIn {
@@ -203,26 +207,42 @@
             }
         }
 
+        #qris-merchant-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ddd;
+            margin-bottom: 2px;
+            text-align: center;
+        }
+
+        #qris-nmid-label {
+            font-size: 0.78rem;
+            color: #8e8e93;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
         #qris-amount {
-            font-size: 3.5rem;
+            font-size: 2.8rem;
             font-weight: bold;
-            margin-bottom: 30px;
+            margin-bottom: 14px;
             color: var(--btn-orange);
             text-shadow: 0 2px 10px rgba(255, 159, 10, 0.3);
+            text-align: center;
         }
 
         #qris-image-container {
             background: white;
-            padding: 25px;
-            border-radius: 20px;
-            margin-bottom: 40px;
-            max-width: 85%;
-            width: 300px;
+            padding: 16px;
+            border-radius: 18px;
+            margin-bottom: 14px;
+            max-width: 80vw;
+            width: 245px;
             aspect-ratio: 1/1;
             display: flex;
             justify-content: center;
             align-items: center;
-            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.08);
         }
 
         #qris-image {
@@ -231,19 +251,91 @@
             object-fit: contain;
         }
 
+        .qris-controls {
+            width: 100%;
+            max-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        #qris-note-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid #3a3a3c;
+            background: #1c1c1e;
+            color: #fff;
+            font-size: 0.92rem;
+            outline: none;
+        }
+
+        #qris-note-input:focus {
+            border-color: var(--btn-orange);
+        }
+
+        .qris-adjust-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        #qris-adjust-type,
+        #qris-adjust-value {
+            padding: 9px 10px;
+            border-radius: 12px;
+            border: 1px solid #3a3a3c;
+            background: #1c1c1e;
+            color: #fff;
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+        #qris-adjust-type {
+            flex: 1.4;
+        }
+
+        #qris-adjust-value {
+            flex: 0.8;
+            text-align: right;
+        }
+
         .qris-modal-actions {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             width: 100%;
-            max-width: 280px;
+            max-width: 300px;
+        }
+
+        .qris-secondary-actions {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-qris-sec {
+            flex: 1;
+            padding: 11px 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 20px;
+            background-color: #2c2c2e;
+            color: #fff;
+            border: 1px solid #3a3a3c;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+
+        .btn-qris-sec:active {
+            opacity: 0.7;
         }
 
         #btn-share-wa {
             width: 100%;
-            padding: 14px 24px;
-            font-size: 1.05rem;
+            padding: 13px 20px;
+            font-size: 1rem;
             font-weight: bold;
             border-radius: 25px;
             background-color: #25D366;
@@ -267,8 +359,8 @@
         }
 
         #qris-share-status {
-            margin-top: 10px;
-            font-size: 0.85rem;
+            margin-top: 8px;
+            font-size: 0.82rem;
             color: #ccc;
             min-height: 1.2em;
             text-align: center;
@@ -276,13 +368,288 @@
 
         #close-modal {
             width: 100%;
-            padding: 15px 40px;
-            font-size: 1.2rem;
+            padding: 13px 30px;
+            font-size: 1.05rem;
             font-weight: bold;
             border-radius: 25px;
             background-color: var(--btn-light);
             color: white;
             border: none;
+            cursor: pointer;
+        }
+
+        /* Top Bar & Merchant Switcher */
+        .calc-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: -10px;
+            z-index: 10;
+        }
+
+        #btn-merchant-switch {
+            background: #1c1c1e;
+            color: #fff;
+            border: 1px solid #3a3a3c;
+            border-radius: 18px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            max-width: 65%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #btn-merchant-switch:active {
+            background: #2c2c2e;
+        }
+
+        /* Preset Chips */
+        .preset-row {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            scrollbar-width: none;
+            touch-action: pan-x;
+        }
+
+        .preset-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .preset-chip {
+            flex: 0 0 auto;
+            padding: 7px 12px;
+            border-radius: 16px;
+            border: 1px solid #3a3a3c;
+            background: #1c1c1e;
+            color: #e5e5ea;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .preset-chip:active {
+            background: #3a3a3c;
+        }
+
+        /* History Tabs & Summary */
+        .history-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            background: #2c2c2e;
+            padding: 4px;
+            border-radius: 12px;
+        }
+
+        .history-tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 9px;
+            background: transparent;
+            color: #aaa;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .history-tab.active {
+            background: #48484a;
+            color: #fff;
+        }
+
+        .tx-summary-card {
+            background: #2c2c2e;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tx-summary-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .tx-summary-label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .tx-summary-total {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--btn-orange);
+        }
+
+        .tx-summary-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-tx-action {
+            flex: 1;
+            padding: 8px;
+            border-radius: 10px;
+            border: none;
+            background: #3a3a3c;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-tx-action.wa {
+            background: #25D366;
+        }
+
+        .tx-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 5px;
+            border-bottom: 1px solid #38383a;
+            gap: 10px;
+        }
+
+        .tx-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .tx-time {
+            font-size: 0.78rem;
+            color: #8e8e93;
+        }
+
+        .tx-note {
+            font-size: 0.92rem;
+            color: #e5e5ea;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tx-amount {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        /* Merchant Modal */
+        #merchant-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 2500;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        #merchant-modal.show {
+            display: flex;
+        }
+
+        .merchant-panel {
+            background: #1c1c1e;
+            width: 100%;
+            max-width: 480px;
+            max-height: 82vh;
+            border-top-left-radius: 22px;
+            border-top-right-radius: 22px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            touch-action: pan-y;
+        }
+
+        .merchant-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-radius: 12px;
+            background: #2c2c2e;
+            border: 1px solid transparent;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .merchant-item.active {
+            border-color: var(--btn-orange);
+        }
+
+        .merchant-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 1px solid #38383a;
+            padding-top: 12px;
+        }
+
+        .merchant-form input,
+        .merchant-form textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #3a3a3c;
+            background: #2c2c2e;
+            color: #fff;
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+        .merchant-form textarea {
+            resize: vertical;
+            min-height: 68px;
+        }
+
+        /* Update Banner */
+        #sw-update-banner {
+            display: none;
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c2c2e;
+            color: #fff;
+            border: 1px solid var(--btn-orange);
+            border-radius: 20px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+            z-index: 3000;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        #sw-update-banner.show {
+            display: flex;
+        }
+
+        #sw-update-banner button {
+            background: var(--btn-orange);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: bold;
             cursor: pointer;
         }
 
@@ -456,14 +823,22 @@
 
 <body>
 
+    <div id="sw-update-banner" role="status">
+        <span>Versi baru tersedia</span>
+        <button type="button" onclick="applyAppUpdate()">Muat ulang</button>
+    </div>
+
     <div id="calculator">
-        <!-- Tombol Buka Histori (Icon Jam) -->
-        <button id="btn-show-history" onclick="openHistoryModal()">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-        </button>
+        <!-- Top Bar: Histori & Merchant Switcher -->
+        <div class="calc-top-bar">
+            <button id="btn-show-history" onclick="openHistoryModal()" style="margin-bottom:0;" aria-label="Buka Histori">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+            </button>
+            <button id="btn-merchant-switch" type="button" onclick="openMerchantModal()">Fun Djava Trip ▾</button>
+        </div>
 
         <div id="display-container">
             <div id="history"></div>
@@ -512,18 +887,36 @@
 
     <!-- Tombol QRIS di paling bawah -->
     <div class="qris-btn-container">
+        <div class="preset-row" aria-label="Preset nominal cepat">
+            <button type="button" class="preset-chip" onclick="applyPreset(50)">50k</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(100)">100k</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(250)">250k</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(500)">500k</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(1000)">1jt</button>
+            <button type="button" class="preset-chip" onclick="applyHalfDP()">DP 50%</button>
+        </div>
         <button id="btn-qris" onclick="showQRIS()">BAYAR PAKAI QRIS</button>
         <button id="btn-reset-history" onclick="resetHistory()">Reset Histori</button>
     </div>
 
     <!-- Modal QRIS Pop-up -->
     <div id="qris-modal">
+        <div id="qris-merchant-label">Fun Djava Trip</div>
+        <div id="qris-nmid-label">NMID: ID1026566574566</div>
         <div id="qris-amount">Rp 0</div>
         <div id="qris-image-container">
-            <!-- GANTI src INI DENGAN PATH / URL GAMBAR QRIS ASLI NANTINYA -->
-            <img id="qris-image" crossorigin="anonymous"
-                src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjAwIDIwMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yMCAyMGg1MHY1MEgyMHptMTAgMTBoMzB2MzBIMzB6TTEzMCAyMGg1MHY1MGgtNTB6bTEwIDEwaDMwdjMwSDE0MHpNMjAgMTMwaDUwdjUwSDIwem0xMCAxMGgzMHYzMEgzMHpNODAgMjBoNDB2MjBMODB6TTkwIDUwaDMwdjIwSDkwek04MCA5MGg0MHY0MEg4MHptMTAgMTBoMjB2MjBIMTB6TTEzMCA5MGg1MHYyMGgtNTB6TTEzMCAxMzBoMjB2MjBoLTIwek0xNjAgMTUwaDIwdjIwaC0yMHpNMzAgOTBoMzB2MjBIMzB6IiBmaWxsPSIjMDAwIi8+PHRleHQgeD0iMTAwIiB5PSIxMDUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzMzIj5HQU1CQVIgUVJJUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjEyMCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzMzMiPkxBTVBJUktBTjwvdGV4dD48L3N2Zz4="
-                alt="QRIS Code">
+            <img id="qris-image" alt="QRIS Code">
+        </div>
+        <div class="qris-controls">
+            <input id="qris-note-input" type="text" maxlength="60" placeholder="Catatan opsional (mis. DP Tour - Budi)" oninput="onQrisOptionChange()">
+            <div class="qris-adjust-row">
+                <select id="qris-adjust-type" onchange="onQrisOptionChange()" aria-label="Jenis penyesuaian">
+                    <option value="none">Tanpa Diskon/Biaya</option>
+                    <option value="discount">Diskon (%)</option>
+                    <option value="fee">Biaya Layanan (%)</option>
+                </select>
+                <input id="qris-adjust-value" type="number" min="0" max="100" step="0.5" placeholder="0" oninput="onQrisOptionChange()" aria-label="Persentase penyesuaian">
+            </div>
         </div>
         <div class="qris-modal-actions">
             <button id="btn-share-wa" type="button" onclick="shareQRISWhatsApp()">
@@ -532,24 +925,53 @@
                 </svg>
                 <span>Bagikan ke WhatsApp</span>
             </button>
+            <div class="qris-secondary-actions">
+                <button id="btn-copy-img" class="btn-qris-sec" type="button" onclick="copyQRISImage()">Salin Gambar</button>
+                <button id="btn-download-png" class="btn-qris-sec" type="button" onclick="downloadQRISImage()">Unduh PNG</button>
+            </div>
             <button id="close-modal" onclick="hideQRIS()">Tutup</button>
         </div>
         <div id="qris-share-status" aria-live="polite"></div>
     </div>
 
-    <!-- Modal Histori Kalkulasi -->
+    <!-- Modal Histori Kalkulasi & Transaksi QRIS -->
     <div id="history-panel-modal">
         <div class="history-panel-content">
             <div class="history-grab-handle"></div>
             <div class="history-header">
-                <button class="btn-edit-history">Edit</button>
+                <button class="btn-edit-history" id="btn-clear-active-tab" onclick="clearActiveHistoryTab()">Hapus</button>
                 <button class="btn-close-history" onclick="closeHistoryModal()">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
-            <div class="history-title">Hari Ini</div>
+            <div class="history-tabs">
+                <button type="button" class="history-tab active" id="tab-calc" onclick="switchHistoryTab('calc')">Hitungan</button>
+                <button type="button" class="history-tab" id="tab-tx" onclick="switchHistoryTab('tx')">Transaksi QRIS</button>
+            </div>
+            <div id="tx-summary-container" style="display:none;"></div>
+            <div class="history-title" id="history-panel-title">Hari Ini</div>
             <div id="history-list">
                 <!-- Data histori akan masuk ke sini -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Kelola Merchant -->
+    <div id="merchant-modal">
+        <div class="merchant-panel">
+            <div class="history-header" style="margin-bottom:4px;">
+                <strong style="font-size:1.1rem;">Pilih Merchant QRIS</strong>
+                <button class="btn-close-history" onclick="closeMerchantModal()" aria-label="Tutup">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div id="merchant-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div class="merchant-form">
+                <strong style="font-size:0.92rem;">Tambah Merchant Baru</strong>
+                <input id="new-merchant-name" type="text" placeholder="Nama tampilan (opsional, otomatis dari QRIS)">
+                <textarea id="new-merchant-qris" placeholder="Tempel string QRIS statis (000201...)"></textarea>
+                <div id="merchant-form-msg" style="font-size:0.8rem; color:#ff9f0a; min-height:1em;"></div>
+                <button type="button" class="btn-qris-sec" style="background:var(--btn-orange); border:none;" onclick="addMerchantProfile()">Simpan Merchant</button>
             </div>
         </div>
     </div>
@@ -750,7 +1172,81 @@
             }
         }
 
-        // --- Fitur QRIS ---
+        // --- State Multi-Merchant & Transaksi QRIS ---
+        const DEFAULT_MERCHANTS = [
+            {
+                id: 'default-fun-djava',
+                name: 'Fun Djava Trip',
+                nmid: 'ID1026566574566',
+                qris: '00020101021126610014COM.GO-JEK.WWW01189360091434174610260210G4174610260303UMI51440014ID.CO.QRIS.WWW0215ID10265665745660303UMI5204472253033605802ID5914Fun Djava Trip6006MALANG61056514762070703A0163044F05',
+                isDefault: true
+            }
+        ];
+
+        function loadMerchants() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('qrisMerchants') || '[]');
+                if (Array.isArray(raw) && raw.length > 0) return raw;
+            } catch (e) {}
+            return DEFAULT_MERCHANTS.slice();
+        }
+
+        function saveMerchants(list) {
+            localStorage.setItem('qrisMerchants', JSON.stringify(list));
+        }
+
+        let merchants = loadMerchants();
+        let activeMerchantId = localStorage.getItem('qrisActiveMerchantId') || merchants[0].id;
+        if (!merchants.some(m => m.id === activeMerchantId)) {
+            activeMerchantId = merchants[0].id;
+        }
+
+        function getActiveMerchant() {
+            return merchants.find(m => m.id === activeMerchantId) || merchants[0];
+        }
+
+        function updateMerchantButton() {
+            const btn = document.getElementById('btn-merchant-switch');
+            if (btn) btn.innerText = getActiveMerchant().name + ' ▾';
+        }
+        updateMerchantButton();
+
+        function loadTransactions() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('qrisTransactions') || '[]');
+                return Array.isArray(raw) ? raw : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        let qrisTransactions = loadTransactions();
+        function saveTransactions() {
+            localStorage.setItem('qrisTransactions', JSON.stringify(qrisTransactions));
+        }
+
+        // --- Preset Nominal Cepat ---
+        function applyPreset(thousands) {
+            expr = String(thousands);
+            historyString = '';
+            resultShown = true;
+            isError = false;
+            updateDisplay();
+        }
+
+        function applyHalfDP() {
+            if (!resultShown) calculate();
+            const val = parseFloat(expr);
+            if (isNaN(val) || val <= 0) return;
+            const half = Math.round(val * 0.5 * 100) / 100;
+            historyString = `${val} × 50%`;
+            expr = String(half);
+            resultShown = true;
+            isError = false;
+            updateDisplay();
+        }
+
+        // --- Fitur QRIS Offline ---
         const modal = document.getElementById('qris-modal');
         const qrisAmountEl = document.getElementById('qris-amount');
 
@@ -762,77 +1258,180 @@
             }).format(number);
         }
 
-        function generateQRISDinamis(nominal) {
-            let qrisStatis = "00020101021126610014COM.GO-JEK.WWW01189360091434174610260210G4174610260303UMI51440014ID.CO.QRIS.WWW0215ID10265665745660303UMI5204472253033605802ID5914Fun Djava Trip6006MALANG61056514762070703A0163044F05";
+        function computeCRC16(str) {
+            let crc = 0xFFFF;
+            for (let c = 0; c < str.length; c++) {
+                crc ^= str.charCodeAt(c) << 8;
+                for (let i = 0; i < 8; i++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                }
+            }
+            return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function parseQrisMetadata(qrisStr) {
+            let i = 0, name = '', nmid = '';
+            while (i + 4 <= qrisStr.length) {
+                const tag = qrisStr.slice(i, i + 2);
+                const len = parseInt(qrisStr.slice(i + 2, i + 4), 10);
+                if (isNaN(len) || i + 4 + len > qrisStr.length) break;
+                const val = qrisStr.slice(i + 4, i + 4 + len);
+                if (tag === '59') name = val;
+                if (tag === '51') {
+                    let j = 0;
+                    while (j + 4 <= val.length) {
+                        const stag = val.slice(j, j + 2);
+                        const slen = parseInt(val.slice(j + 2, j + 4), 10);
+                        if (isNaN(slen) || j + 4 + slen > val.length) break;
+                        const sval = val.slice(j + 4, j + 4 + slen);
+                        if (stag === '02') nmid = sval;
+                        j += 4 + slen;
+                    }
+                }
+                i += 4 + len;
+            }
+            return { name, nmid };
+        }
+
+        function generateQRISDinamis(nominal, staticQris) {
+            let qrisStatis = staticQris || getActiveMerchant().qris;
             let qrisTanpaCrc = qrisStatis.slice(0, -4);
             let qrisDinamis = qrisTanpaCrc.replace("010211", "010212");
 
-            let nominalStr = nominal.toString();
-            let panjangNominalStr = nominalStr.length.toString().padStart(2, '0');
-            let tag54 = "54" + panjangNominalStr + nominalStr;
+            let rounded = Math.max(0, Math.round(nominal));
+            if (rounded > 0) {
+                let nominalStr = rounded.toString();
+                let panjangNominalStr = nominalStr.length.toString().padStart(2, '0');
+                let tag54 = "54" + panjangNominalStr + nominalStr;
 
-            let posisi58 = qrisDinamis.indexOf("5802ID");
-            if (posisi58 !== -1) {
-                qrisDinamis = qrisDinamis.slice(0, posisi58) + tag54 + qrisDinamis.slice(posisi58);
+                let posisi58 = qrisDinamis.indexOf("5802ID");
+                if (posisi58 !== -1) {
+                    qrisDinamis = qrisDinamis.slice(0, posisi58) + tag54 + qrisDinamis.slice(posisi58);
+                }
             }
 
-            let crc = 0xFFFF;
-            for (let c = 0; c < qrisDinamis.length; c++) {
-                crc ^= qrisDinamis.charCodeAt(c) << 8;
-                for (let i = 0; i < 8; i++) {
-                    if (crc & 0x8000) {
-                        crc = (crc << 1) ^ 0x1021;
-                    } else {
-                        crc = crc << 1;
+            return qrisDinamis + computeCRC16(qrisDinamis);
+        }
+
+        function renderQrisOfflineDataUrl(payload) {
+            if (typeof qrcode !== 'function') {
+                return 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=' + encodeURIComponent(payload);
+            }
+            const qr = qrcode(0, 'M');
+            qr.addData(payload);
+            qr.make();
+
+            const moduleCount = qr.getModuleCount();
+            const quietZone = 4;
+            const scale = 8;
+            const size = (moduleCount + quietZone * 2) * scale;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, size, size);
+            ctx.fillStyle = '#000000';
+            for (let r = 0; r < moduleCount; r++) {
+                for (let c = 0; c < moduleCount; c++) {
+                    if (qr.isDark(r, c)) {
+                        ctx.fillRect((c + quietZone) * scale, (r + quietZone) * scale, scale, scale);
                     }
                 }
             }
-            crc = crc & 0xFFFF;
-            let crcHex = crc.toString(16).toUpperCase().padStart(4, '0');
-            return qrisDinamis + crcHex;
+            return canvas.toDataURL('image/png');
         }
 
+        let currentBaseAmount = 0;
         let currentQrisAmount = 0;
-        let currentQrisUrl = '';
+        let currentQrisDataUrl = '';
+        let currentTxId = null;
+
+        function getAdjustedAmount() {
+            const type = document.getElementById('qris-adjust-type').value;
+            const pct = Math.max(0, Math.min(100, parseFloat(document.getElementById('qris-adjust-value').value) || 0));
+            if (type === 'discount') return Math.round(currentBaseAmount * (1 - pct / 100));
+            if (type === 'fee') return Math.round(currentBaseAmount * (1 + pct / 100));
+            return Math.round(currentBaseAmount);
+        }
+
+        function refreshQrisDisplayAndLog() {
+            const merchant = getActiveMerchant();
+            currentQrisAmount = getAdjustedAmount();
+
+            document.getElementById('qris-merchant-label').innerText = merchant.name;
+            document.getElementById('qris-nmid-label').innerText = merchant.nmid ? `NMID: ${merchant.nmid}` : '';
+            qrisAmountEl.innerText = formatRupiah(currentQrisAmount);
+
+            const qrisPayload = generateQRISDinamis(currentQrisAmount, merchant.qris);
+            currentQrisDataUrl = renderQrisOfflineDataUrl(qrisPayload);
+            document.getElementById('qris-image').src = currentQrisDataUrl;
+
+            const note = (document.getElementById('qris-note-input').value || '').trim();
+            if (currentQrisAmount > 0 && currentTxId) {
+                const idx = qrisTransactions.findIndex(t => t.id === currentTxId);
+                if (idx !== -1) {
+                    qrisTransactions[idx].amount = currentQrisAmount;
+                    qrisTransactions[idx].note = note;
+                    qrisTransactions[idx].merchant = merchant.name;
+                    saveTransactions();
+                }
+            }
+        }
+
+        function onQrisOptionChange() {
+            refreshQrisDisplayAndLog();
+        }
 
         function showQRIS() {
             if (isError) return;
-
-            if (!resultShown) {
-                calculate();
-            }
+            if (!resultShown) calculate();
 
             let finalValue = parseFloat(expr);
             if (isNaN(finalValue)) finalValue = 0;
 
-            let totalToPay = finalValue * 1000;
-            currentQrisAmount = totalToPay;
+            currentBaseAmount = Math.max(0, Math.round(finalValue * 1000));
+            document.getElementById('qris-note-input').value = '';
+            document.getElementById('qris-adjust-type').value = 'none';
+            document.getElementById('qris-adjust-value').value = '';
+            document.getElementById('qris-share-status').innerText = '';
 
-            qrisAmountEl.innerText = formatRupiah(totalToPay);
+            if (currentBaseAmount > 0) {
+                currentTxId = 'tx-' + Date.now();
+                qrisTransactions.push({
+                    id: currentTxId,
+                    time: new Date().toISOString(),
+                    amount: currentBaseAmount,
+                    note: '',
+                    merchant: getActiveMerchant().name
+                });
+                saveTransactions();
+            } else {
+                currentTxId = null;
+            }
 
-            const qrisImageEl = document.getElementById('qris-image');
-            const shareStatusEl = document.getElementById('qris-share-status');
-            if (shareStatusEl) shareStatusEl.innerText = '';
-
-            // Hitung QRIS dinamis secara offline di client-side!
-            let qrisFinal = generateQRISDinamis(totalToPay);
-            let qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(qrisFinal);
-            currentQrisUrl = qrUrl;
-
-            qrisImageEl.src = qrUrl;
-
+            refreshQrisDisplayAndLog();
             modal.classList.add('show');
         }
 
-        async function buildQrisCardBlob(qrUrl, nominal) {
-            const response = await fetch(qrUrl);
-            if (!response.ok) throw new Error('Gagal memuat gambar QRIS');
-            const qrBlob = await response.blob();
-            const qrBitmap = await createImageBitmap(qrBlob);
+        async function loadImageFromSrc(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Gagal memuat gambar QRIS'));
+                img.src = src;
+            });
+        }
+
+        async function buildQrisCardBlob() {
+            const merchant = getActiveMerchant();
+            const note = (document.getElementById('qris-note-input').value || '').trim();
+            const qrImg = await loadImageFromSrc(currentQrisDataUrl);
 
             const canvas = document.createElement('canvas');
             const width = 540;
-            const height = 700;
+            const height = note ? 740 : 700;
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
@@ -843,24 +1442,35 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#111111';
             ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.fillText('Fun Djava Trip', width / 2, 70);
+            ctx.fillText(merchant.name, width / 2, 68);
 
-            ctx.fillStyle = '#555555';
-            ctx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.fillText('NMID: ID1026566574566', width / 2, 102);
+            if (merchant.nmid) {
+                ctx.fillStyle = '#555555';
+                ctx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText('NMID: ' + merchant.nmid, width / 2, 100);
+            }
 
             ctx.fillStyle = '#FF9F0A';
             ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.fillText(formatRupiah(nominal), width / 2, 165);
+            ctx.fillText(formatRupiah(currentQrisAmount), width / 2, 162);
 
             const qrSize = 380;
             const qrX = (width - qrSize) / 2;
-            const qrY = 200;
-            ctx.drawImage(qrBitmap, qrX, qrY, qrSize, qrSize);
+            const qrY = 195;
+            ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
-            ctx.fillStyle = '#666666';
-            ctx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.fillText('Scan QRIS untuk membayar', width / 2, 625);
+            if (note) {
+                ctx.fillStyle = '#222222';
+                ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(note.slice(0, 48), width / 2, 622);
+                ctx.fillStyle = '#666666';
+                ctx.font = '17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText('Scan QRIS untuk membayar', width / 2, 662);
+            } else {
+                ctx.fillStyle = '#666666';
+                ctx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText('Scan QRIS untuk membayar', width / 2, 622);
+            }
 
             return new Promise((resolve, reject) => {
                 canvas.toBlob(blob => {
@@ -870,38 +1480,48 @@
             });
         }
 
-        async function shareQRISWhatsApp() {
-            if (!currentQrisUrl) return;
+        function triggerBlobDownload(blob, fileName) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
 
+        function buildWaCaption() {
+            const merchant = getActiveMerchant();
+            const note = (document.getElementById('qris-note-input').value || '').trim();
+            const nominalText = formatRupiah(currentQrisAmount);
+            return note
+                ? `Silakan scan QRIS ${merchant.name} sebesar ${nominalText} (${note}).`
+                : `Silakan scan QRIS ${merchant.name} untuk pembayaran sebesar ${nominalText}.`;
+        }
+
+        async function shareQRISWhatsApp() {
+            if (!currentQrisDataUrl) return;
             const shareBtn = document.getElementById('btn-share-wa');
             const shareStatusEl = document.getElementById('qris-share-status');
-            const nominalText = formatRupiah(currentQrisAmount);
-            const caption = `Silakan scan QRIS Fun Djava Trip untuk pembayaran sebesar ${nominalText}.`;
             const fileName = `qris-${Math.round(currentQrisAmount)}.png`;
 
             shareBtn.disabled = true;
             shareStatusEl.innerText = 'Menyiapkan gambar...';
 
             try {
-                const blob = await buildQrisCardBlob(currentQrisUrl, currentQrisAmount);
+                const blob = await buildQrisCardBlob();
                 const file = new File([blob], fileName, { type: 'image/png' });
 
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     shareStatusEl.innerText = '';
                     await navigator.share({
                         files: [file],
-                        title: `QRIS ${nominalText}`,
-                        text: caption
+                        title: `QRIS ${formatRupiah(currentQrisAmount)}`,
+                        text: buildWaCaption()
                     });
                 } else {
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = fileName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    triggerBlobDownload(blob, fileName);
                     shareStatusEl.innerText = 'Gambar diunduh — lampirkan di WhatsApp.';
                 }
             } catch (err) {
@@ -916,21 +1536,74 @@
             }
         }
 
+        async function copyQRISImage() {
+            const shareStatusEl = document.getElementById('qris-share-status');
+            if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+                shareStatusEl.innerText = 'Browser tidak mendukung salin gambar.';
+                return;
+            }
+            try {
+                const blob = await buildQrisCardBlob();
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                shareStatusEl.innerText = 'Gambar disalin! Tinggal Ctrl+V di WhatsApp.';
+            } catch (err) {
+                shareStatusEl.innerText = 'Gagal menyalin gambar.';
+                console.error(err);
+            }
+        }
+
+        async function downloadQRISImage() {
+            const shareStatusEl = document.getElementById('qris-share-status');
+            try {
+                const blob = await buildQrisCardBlob();
+                triggerBlobDownload(blob, `qris-${Math.round(currentQrisAmount)}.png`);
+                shareStatusEl.innerText = 'Gambar QRIS berhasil diunduh.';
+            } catch (err) {
+                shareStatusEl.innerText = 'Gagal mengunduh gambar.';
+                console.error(err);
+            }
+        }
+
         function hideQRIS() {
             modal.classList.remove('show');
         }
 
-        // --- Fitur Histori ---
+        // --- Fitur Histori & Transaksi QRIS ---
         const historyPanelModal = document.getElementById('history-panel-modal');
         const historyListEl = document.getElementById('history-list');
+        let activeHistoryTab = 'calc';
 
         function openHistoryModal() {
-            renderHistory();
+            switchHistoryTab(activeHistoryTab);
             historyPanelModal.classList.add('show');
         }
 
         function closeHistoryModal() {
             historyPanelModal.classList.remove('show');
+        }
+
+        function switchHistoryTab(tab) {
+            activeHistoryTab = tab;
+            document.getElementById('tab-calc').classList.toggle('active', tab === 'calc');
+            document.getElementById('tab-tx').classList.toggle('active', tab === 'tx');
+            document.getElementById('history-panel-title').innerText = tab === 'calc' ? 'Hari Ini' : 'Daftar Transaksi';
+            document.getElementById('tx-summary-container').style.display = tab === 'tx' ? 'block' : 'none';
+            if (tab === 'calc') renderHistory();
+            else renderTransactions();
+        }
+
+        function clearActiveHistoryTab() {
+            if (activeHistoryTab === 'calc') {
+                calcHistory = [];
+                renderHistory();
+            } else {
+                if (qrisTransactions.length === 0) return;
+                if (confirm('Hapus semua riwayat transaksi QRIS?')) {
+                    qrisTransactions = [];
+                    saveTransactions();
+                    renderTransactions();
+                }
+            }
         }
 
         function renderHistory() {
@@ -939,13 +1612,11 @@
                 historyListEl.innerHTML = '<div style="color:#aaa; text-align:center; margin-top:20px;">Belum ada histori perhitungan.</div>';
                 return;
             }
-            
-            // Loop dari index terbawah ke atas agar terbaru di urutan atas
             for (let i = calcHistory.length - 1; i >= 0; i--) {
                 let item = calcHistory[i];
                 let itemEl = document.createElement('div');
                 itemEl.className = 'history-item';
-                
+
                 let exprEl = document.createElement('div');
                 exprEl.className = 'history-item-expr';
                 exprEl.innerText = item.expr;
@@ -960,43 +1631,246 @@
             }
         }
 
+        function getTodayTransactions() {
+            const todayKey = new Date().toDateString();
+            return qrisTransactions.filter(t => new Date(t.time).toDateString() === todayKey);
+        }
+
+        function renderTransactions() {
+            const summaryEl = document.getElementById('tx-summary-container');
+            const todayTx = getTodayTransactions();
+            const todayTotal = todayTx.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+            summaryEl.innerHTML = `
+                <div class="tx-summary-card">
+                    <div class="tx-summary-top">
+                        <span class="tx-summary-label">Omzet Hari Ini (${todayTx.length}x)</span>
+                        <span class="tx-summary-total">${formatRupiah(todayTotal)}</span>
+                    </div>
+                    <div class="tx-summary-actions">
+                        <button type="button" class="btn-tx-action wa" onclick="shareDailySummaryWA()">Kirim Ringkasan WA</button>
+                        <button type="button" class="btn-tx-action" onclick="exportTransactionsCSV()">Ekspor CSV</button>
+                    </div>
+                </div>
+            `;
+
+            historyListEl.innerHTML = '';
+            if (qrisTransactions.length === 0) {
+                historyListEl.innerHTML = '<div style="color:#aaa; text-align:center; margin-top:20px;">Belum ada transaksi QRIS tersimpan.</div>';
+                return;
+            }
+
+            for (let i = qrisTransactions.length - 1; i >= 0; i--) {
+                const t = qrisTransactions[i];
+                const dt = new Date(t.time);
+                const timeStr = dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+                const row = document.createElement('div');
+                row.className = 'tx-item';
+
+                const meta = document.createElement('div');
+                meta.className = 'tx-meta';
+                const timeEl = document.createElement('div');
+                timeEl.className = 'tx-time';
+                timeEl.innerText = `${timeStr} · ${t.merchant || getActiveMerchant().name}`;
+                meta.appendChild(timeEl);
+
+                if (t.note) {
+                    const noteEl = document.createElement('div');
+                    noteEl.className = 'tx-note';
+                    noteEl.innerText = t.note;
+                    meta.appendChild(noteEl);
+                }
+
+                const amtEl = document.createElement('div');
+                amtEl.className = 'tx-amount';
+                amtEl.innerText = formatRupiah(t.amount);
+
+                row.appendChild(meta);
+                row.appendChild(amtEl);
+                historyListEl.appendChild(row);
+            }
+        }
+
+        function exportTransactionsCSV() {
+            if (qrisTransactions.length === 0) return;
+            const header = 'Waktu,Merchant,Nominal,Catatan\n';
+            const rows = qrisTransactions.map(t => {
+                const safeNote = `"${String(t.note || '').replace(/"/g, '""')}"`;
+                const safeMerchant = `"${String(t.merchant || '').replace(/"/g, '""')}"`;
+                return `${t.time},${safeMerchant},${t.amount},${safeNote}`;
+            }).join('\n');
+            const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+            triggerBlobDownload(blob, `transaksi-qris-${new Date().toISOString().slice(0, 10)}.csv`);
+        }
+
+        function shareDailySummaryWA() {
+            const todayTx = getTodayTransactions();
+            const todayTotal = todayTx.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+            const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const lines = [
+                `*Ringkasan QRIS (${dateStr})*`,
+                `Total transaksi: ${todayTx.length}x`,
+                `Total omzet: *${formatRupiah(todayTotal)}*`
+            ];
+            if (todayTx.length > 0) {
+                lines.push('');
+                todayTx.slice(-10).forEach(t => {
+                    const jam = new Date(t.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    lines.push(`- ${jam} ${formatRupiah(t.amount)}${t.note ? ' (' + t.note + ')' : ''}`);
+                });
+            }
+            window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+        }
+
+        // --- Fitur Multi-Merchant ---
+        const merchantModal = document.getElementById('merchant-modal');
+
+        function openMerchantModal() {
+            document.getElementById('merchant-form-msg').innerText = '';
+            renderMerchantList();
+            merchantModal.classList.add('show');
+        }
+
+        function closeMerchantModal() {
+            merchantModal.classList.remove('show');
+        }
+
+        function renderMerchantList() {
+            const listEl = document.getElementById('merchant-list');
+            listEl.innerHTML = '';
+            merchants.forEach(m => {
+                const item = document.createElement('div');
+                item.className = 'merchant-item' + (m.id === activeMerchantId ? ' active' : '');
+                item.onclick = () => selectMerchant(m.id);
+
+                const info = document.createElement('div');
+                info.style.minWidth = '0';
+                const title = document.createElement('div');
+                title.style.fontWeight = '600';
+                title.innerText = m.name;
+                const sub = document.createElement('div');
+                sub.style.fontSize = '0.78rem';
+                sub.style.color = '#aaa';
+                sub.innerText = m.nmid ? `NMID: ${m.nmid}` : 'QRIS Statis';
+                info.appendChild(title);
+                info.appendChild(sub);
+                item.appendChild(info);
+
+                if (!m.isDefault) {
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn-qris-sec';
+                    delBtn.style.flex = '0 0 auto';
+                    delBtn.style.padding = '6px 10px';
+                    delBtn.style.fontSize = '0.78rem';
+                    delBtn.innerText = 'Hapus';
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        deleteMerchant(m.id);
+                    };
+                    item.appendChild(delBtn);
+                }
+
+                listEl.appendChild(item);
+            });
+        }
+
+        function selectMerchant(id) {
+            activeMerchantId = id;
+            localStorage.setItem('qrisActiveMerchantId', id);
+            updateMerchantButton();
+            renderMerchantList();
+            closeMerchantModal();
+        }
+
+        function deleteMerchant(id) {
+            merchants = merchants.filter(m => m.id !== id);
+            saveMerchants(merchants);
+            if (activeMerchantId === id) {
+                activeMerchantId = merchants[0].id;
+                localStorage.setItem('qrisActiveMerchantId', activeMerchantId);
+                updateMerchantButton();
+            }
+            renderMerchantList();
+        }
+
+        function addMerchantProfile() {
+            const msgEl = document.getElementById('merchant-form-msg');
+            const nameInput = document.getElementById('new-merchant-name').value.trim();
+            const qrisInput = document.getElementById('new-merchant-qris').value.trim();
+
+            if (!qrisInput.startsWith('000201') || qrisInput.indexOf('5802ID') === -1 || qrisInput.length < 40) {
+                msgEl.innerText = 'Format string QRIS tidak valid.';
+                return;
+            }
+            const expectedCrc = qrisInput.slice(-4).toUpperCase();
+            const actualCrc = computeCRC16(qrisInput.slice(0, -4));
+            if (expectedCrc !== actualCrc) {
+                msgEl.innerText = `CRC16 tidak cocok (${actualCrc} ≠ ${expectedCrc}).`;
+                return;
+            }
+
+            const meta = parseQrisMetadata(qrisInput);
+            const newMerchant = {
+                id: 'm-' + Date.now(),
+                name: nameInput || meta.name || 'Merchant Baru',
+                nmid: meta.nmid || '',
+                qris: qrisInput,
+                isDefault: false
+            };
+
+            merchants.push(newMerchant);
+            saveMerchants(merchants);
+            document.getElementById('new-merchant-name').value = '';
+            document.getElementById('new-merchant-qris').value = '';
+            selectMerchant(newMerchant.id);
+        }
+
         function resetHistory() {
             expr = '0';
             historyString = '';
-            calcHistory = []; // Hapus juga histori sementaranya
+            calcHistory = [];
             isError = false;
             resultShown = false;
             updateDisplay();
         }
 
-        // --- Service Worker Untuk Offline Support ---
-        // Dibikin inline blob supaya tetep 1 file index.html murni
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                const swCode = `
-                    const CACHE_NAME = 'qris-calc-v1';
-                    self.addEventListener('install', event => {
-                        event.waitUntil(
-                            caches.open(CACHE_NAME).then(cache => {
-                                return cache.addAll([location.href]);
-                            })
-                        );
-                    });
-                    self.addEventListener('fetch', event => {
-                        event.respondWith(
-                            caches.match(event.request).then(response => {
-                                return response || fetch(event.request);
-                            })
-                        );
-                    });
-                `;
-                const blob = new Blob([swCode], { type: 'application/javascript' });
-                const swUrl = URL.createObjectURL(blob);
+        // --- Service Worker Asli (sw.js) + Update Banner ---
+        let waitingWorker = null;
 
-                navigator.serviceWorker.register(swUrl).then(registration => {
-                    console.log('Mode Offline Aktif (SW Registered)');
+        function applyAppUpdate() {
+            if (waitingWorker) {
+                waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+            }
+        }
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then(registration => {
+                    if (registration.waiting) {
+                        waitingWorker = registration.waiting;
+                        document.getElementById('sw-update-banner').classList.add('show');
+                    }
+                    registration.addEventListener('updatefound', () => {
+                        const newWorker = registration.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                waitingWorker = newWorker;
+                                document.getElementById('sw-update-banner').classList.add('show');
+                            }
+                        });
+                    });
                 }).catch(err => {
-                    console.log('Mode Offline Gagal: ', err);
+                    console.log('Mode Offline Gagal:', err);
+                });
+
+                let refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (refreshing) return;
+                    refreshing = true;
+                    window.location.reload();
                 });
             });
         }
