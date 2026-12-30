@@ -874,8 +874,8 @@
         <div class="preset-row" aria-label="Preset nominal cepat">
             <button type="button" class="preset-chip" onclick="inputZeros('00')">00</button>
             <button type="button" class="preset-chip" onclick="inputZeros('000')">000</button>
-            <button type="button" class="preset-chip" onclick="applyPreset(50)">50k</button>
-            <button type="button" class="preset-chip" onclick="applyPreset(100)">100k</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(50000)">50k</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(100000)">100k</button>
             <button type="button" class="preset-chip" onclick="applyHalfDP()">DP 50%</button>
         </div>
         <button id="btn-qris" onclick="showQRIS()">BAYAR PAKAI QRIS</button>
@@ -1362,12 +1362,12 @@
             if (!('wakeLock' in navigator)) return;
             try {
                 scanWakeLock = await navigator.wakeLock.request('screen');
-            } catch (e) {}
+            } catch (e) { }
         }
 
         function releaseScanWakeLock() {
             if (scanWakeLock) {
-                scanWakeLock.release().catch(() => {});
+                scanWakeLock.release().catch(() => { });
                 scanWakeLock = null;
             }
         }
